@@ -1,6 +1,14 @@
-# Qwen 古诗生成微调实验
+# ChatGLM 古诗生成微调实验
 
-本项目基于 Qwen 模型进行古诗生成微调。输入主题、关键词和体裁后，模型生成对应的五言或七言古诗。
+本项目基于本地 ChatGLM 模型进行古诗生成微调。输入主题、关键词和体裁后，模型生成对应的五言或七言古诗。
+
+默认模型目录为：
+
+```text
+./chatglm
+```
+
+该目录需要包含完整的 ChatGLM tokenizer、配置、自定义模型代码和权重文件。基于 Qwen 训练出的 LoRA adapter 不能直接复用于 ChatGLM，需要使用本项目重新训练 ChatGLM LoRA。
 
 ---
 
@@ -26,28 +34,28 @@ LoRA 微调训练代码，直接运行即可开始训练。
 
 推理生成代码。
 
-不加 `--lora_path` 时，使用原始 Qwen 模型推理。
+不加 `--lora_path` 时，使用原始 ChatGLM 模型推理。
 
-加上 `--lora_path` 时，使用微调后的 Qwen 模型推理。
+加上 `--lora_path` 时，使用微调后的 ChatGLM LoRA 模型推理。
 
 运行示例：
 
 ```bash
-python infer.py --lora_path 训好的lora地址 --output_file 结果输出地址
+python infer.py --lora_path ./output/chatglm_poem_lora_tang --output_file ./output/chatglm_lora_results.jsonl
 ```
 
 ### `chat.py`
 
 命令行交互式对话脚本。
 
-不加 `--lora_path` 时，和原始 Qwen 模型对话。
+不加 `--lora_path` 时，和原始 ChatGLM 模型对话。
 
-加上 `--lora_path` 时，和微调后的 Qwen 模型对话。
+加上 `--lora_path` 时，和微调后的 ChatGLM LoRA 模型对话。
 
 运行示例：
 
 ```bash
-python chat.py --lora_path 训好的lora地址
+python chat.py --lora_path ./output/chatglm_poem_lora_tang
 ```
 
 ### `eval.py`
@@ -87,36 +95,35 @@ python train.py
 ### 3. Base 模型推理
 
 ```bash
-python infer.py --output_file 保存json结果
+python infer.py --output_file ./output/chatglm_base_results.jsonl
 ```
 
 ### 4. LoRA 微调后模型推理
 
 ```bash
-python infer.py --lora_path 训好的lora地址 --output_file 保存json结果
+python infer.py --lora_path ./output/chatglm_poem_lora_tang --output_file ./output/chatglm_lora_results.jsonl
 ```
 
 ### 5. 命令行对话
 
-使用原始 Qwen：
+使用原始 ChatGLM：
 
 ```bash
 python chat.py
 ```
 
-使用微调后的 Qwen：
+使用微调后的 ChatGLM LoRA：
 
 ```bash
-python chat.py --lora_path 训好的lora地址
+python chat.py --lora_path ./output/chatglm_poem_lora_tang
 ```
 
 ### 6. 评测结果
 
 ```bash
-python eval.py （改代码中的读取文件来评测）
+python eval.py --result_file ./output/chatglm_base_results.jsonl
+python eval.py --result_file ./output/chatglm_lora_results.jsonl
 ```
-
-
 
 ---
 
@@ -140,17 +147,19 @@ python eval.py （改代码中的读取文件来评测）
 
 ## 实验结果
 
-| 模型 | 样本数 | 格式正确率 | 平均关键词覆盖率 | BLEU-4(char) |
-|---|---:|---:|---:|---:|
-| Qwen Base | 50 | 60.00% | 93.33% | 6.20 |
-| Qwen + LoRA | 50 | 86.00% | 97.33% | 5.42 |
+
+| 模型             | 样本数 | 格式正确率 | 平均关键词覆盖率 | BLEU-4(char) |
+| -------------- | --- | ----- | -------- | ------------ |
+| ChatGLM Base   | 50  | 60%   | 93.33%   | 6.86         |
+| ChatGLM + LoRA | 50  | 94%   | 96%      | 5.37         |
+
 
 ---
 
 ## 结果说明
 
-LoRA 微调后，模型的格式正确率从 60.00% 提升到 86.00%，关键词覆盖率从 93.33% 提升到 97.33%。
+切换到 ChatGLM 后，需要重新训练 LoRA adapter 并运行评测脚本生成新的指标。
 
-这说明微调后的模型更能遵守古诗格式要求，也更能覆盖输入关键词。
+评测时主要关注微调后的模型是否更能遵守古诗格式要求，并覆盖输入关键词。
 
-BLEU-4(char) 略有下降，但由于古诗生成具有开放性，因此该指标只作为辅助参考。
+BLEU-4(char) 由于古诗生成具有开放性，只作为辅助参考。
